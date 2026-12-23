@@ -1,0 +1,7 @@
+sample_id,expected,detected,provenance
+VC-SYN-001,true,true,synthetic
+VC-SYN-002,true,false,synthetic
+VC-SYN-003,false,true,synthetic
+VC-SYN-004,false,false,synthetic
+VC-SYN-005,true,true,synthetic
+VC-SYN-006,false,false,synthetic

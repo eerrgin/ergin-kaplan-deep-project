@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Empirical validation, repeatable benchmarks and error analysis for MycelForge, Tigerk and VeilCheck.">
+<title>ERGIN LAB — Validation & Benchmark Suite</title>
+<style>
+:root{color-scheme:dark;--bg:#090d12;--panel:#101821;--line:#253341;--muted:#91a1b2;--text:#edf3f8;--accent:#9cc8b2;--glow:#b7d8c3}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#172a2a 0,transparent 38%),var(--bg);color:var(--text);font:16px/1.65 system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(1100px,calc(100% - 36px));margin:auto;padding:64px 0 80px}.eyebrow{color:var(--accent);letter-spacing:.2em;text-transform:uppercase;font-size:.76rem}
+h1{font-size:clamp(2.4rem,7vw,5.5rem);line-height:1.02;letter-spacing:-.055em;margin:18px 0}h1 span{color:var(--accent)}.intro{max-width:720px;color:#bac7d2;font-size:1.12rem}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:42px 0}.card{background:linear-gradient(145deg,#15212a,#0d141b);border:1px solid var(--line);border-radius:18px;padding:24px;min-height:220px}.card small{color:var(--accent);letter-spacing:.12em}.card h2{margin:12px 0 8px;font-size:1.35rem}.card p{color:var(--muted);margin:0}.section{border-top:1px solid var(--line);padding:28px 0}.section h2{font-size:1.35rem}.links{display:flex;flex-wrap:wrap;gap:12px}.links a,.button{color:var(--text);border:1px solid #3b514e;border-radius:999px;padding:10px 16px;text-decoration:none}.links a:hover,.button:hover{border-color:var(--glow);color:var(--glow)}code{color:var(--accent);background:#111c23;padding:3px 7px;border-radius:5px}.note{color:var(--muted);font-size:.92rem}.footer{margin-top:42px;color:#748596;font-size:.86rem}
+@media(max-width:760px){main{padding-top:38px}.grid{grid-template-columns:1fr}.card{min-height:0}h1{font-size:clamp(2.5rem,13vw,4.3rem)}}
+</style></head>
+<body><main>
+<div class="eyebrow">Ergin Kaplan · Research Engineering</div>
+<h1>Empirical <span>Validation</span><br>& Benchmark Lab</h1>
+<p class="intro">A reproducible evaluation layer for model behaviour, experimental evidence and detection quality. Three projects, one consistent measurement discipline.</p>
+<div class="grid">
+<article class="card"><small>01 / MATERIALS</small><h2>MycelForge</h2><p>Compare model estimates with specimen-level laboratory measurements. Track MAE, RMSE, bias and R² without mixing synthetic fixtures with measured evidence.</p></article>
+<article class="card"><small>02 / LEARNING</small><h2>Tigerk</h2><p>Run larger tabular experiments across deterministic seeds. Keep preprocessing inside the training split and evaluate generalization on held-out data.</p></article>
+<article class="card"><small>03 / DETECTION</small><h2>VeilCheck</h2><p>Measure confusion matrices, precision, recall, specificity, F1 and false-positive/false-negative rates against labelled cases.</p></article>
+</div>
+<section class="section"><h2>Reproducible workflow</h2><p>Python 3.10+ · Standard library · CSV inputs · JSON reports · Unit tests</p><p><code>python -m unittest discover -s tests -v</code></p><p class="note">Example datasets are synthetic smoke-test fixtures, not scientific findings. Replace them with documented, permissioned measurements before drawing empirical conclusions.</p></section>
+<section class="section"><h2>Research repositories</h2><div class="links">
+<a href="https://github.com/eerrgin/mycelforge">MycelForge ↗</a><a href="https://github.com/eerrgin/Tigerk">Tigerk ↗</a><a href="https://github.com/eerrgin/VeilCheck">VeilCheck ↗</a><a href="https://github.com/eerrgin/ergin-kaplan-deep-project">Deep Project ↗</a>
+</div></section>
+<section class="section"><h2>Documentation & source</h2><div class="links"><a href="README.md">Validation guide ↗</a><a href="run_validation.py">CLI source ↗</a><a href="tests/test_validation.py">Test suite ↗</a></div></section>
+<div class="footer">ERGIN LAB · Empirical claims require traceable measurements, documented methods and reproducible analysis.</div>
+</main></body></html>

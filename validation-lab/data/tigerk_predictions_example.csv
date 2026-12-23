@@ -1,0 +1,6 @@
+dataset,seed,split,sample_id,actual,predicted,provenance
+demo-regression,11,train,T-01,0.1,0.12,synthetic
+demo-regression,11,test,E-01,0.2,0.22,synthetic
+demo-regression,11,test,E-02,0.4,0.36,synthetic
+demo-regression,23,test,E-03,0.6,0.64,synthetic
+demo-regression,23,test,E-04,0.8,0.75,synthetic

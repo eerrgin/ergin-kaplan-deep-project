@@ -4,6 +4,11 @@
 
 Ergin Kaplan tarafından geliştirilen bağımsız, uygulamalı yazılım mühendisliği laboratuvarı. Algoritmaları, veri yapılarını, durum makinelerini ve test edilebilir sistem tasarımını gerçek bir Python kod tabanı üzerinden inceler.
 
+## Merkez çalışma alanları
+- [Maze Quest Engine](maze-quest-engine/README.md) — grafik algoritmaları, labirent modelleme, oyun durumu ve modüler motor mimarisi.
+- [Systems Lab — Concurrency](systems-lab/README.md) — bounded executor, back-pressure ve eşzamanlılık.
+- [Database Lab — Storage & Transactions](database-lab/README.md) — B-Tree, transaction conflict checks, secondary index, page allocator, LRU buffer pool, WAL, recovery, checkpoint, double-write ve entegre page-store.
+
 ## Merkez çalışma: Maze Quest Engine
 Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, motor tasarımı, doğrulama, test ve performans çalışmaları aynı mühendislik bağlamında birleştirilir.
 
@@ -12,6 +17,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 - [Maze Quest Engine](maze-quest-engine/README.md)
 - [Systems Lab — Concurrency](systems-lab/README.md)
 - [Database Lab — B-Tree & Transactions](database-lab/README.md)
+- [Final mühendislik durumu](docs/FINAL-STATUS.md)
 - [Mimari rehber](docs/ARCHITECTURE.md)
 - [Mühendislik yol haritası](docs/ROADMAP.md)
 - [Test ve kalite](docs/QUALITY-AND-TESTING.md)
@@ -30,7 +36,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 | Kalite | Modularity, regression safety, documentation |
 | Performans | Complexity analysis, profiling, reproducible benchmarks |
 | Sistem programlama | Bounded concurrency, back-pressure, thread-pool lifecycle, failure-safe capacity |
-| Veritabanı iç yapısı | B-Tree, primary/secondary index, fixed-size pages, LRU buffer pool, WAL, crash recovery, range scans, query planning |
+| Veritabanı iç yapısı | B-Tree, optimistic transactions, persistent secondary-index snapshots, page allocator, LRU buffer pool, WAL, redo recovery, checkpoint, double-write repair, query planning |
 
 ## Çalıştırma
 Python 3.10+ önerilir. Motor dizinine geçip çalıştırın:

@@ -14,6 +14,11 @@ This educational module builds a small in-memory relational engine from explicit
 - **Atomic publication:** commit builds a candidate table state and index before publishing them under a lock.
 - **Rollback:** exceptions inside a transaction context discard staged changes.
 - **Selection:** predicate-based row filtering.
+- **Disk pages:** fixed-size binary pages with sparse zero-page reads and fsync.
+- **Buffer pool:** bounded LRU cache, pin/unpin protection and dirty-page flushing.
+- **WAL and recovery:** checksummed append-only log; redo of committed page images and skipping uncommitted updates.
+- **Secondary indexes:** non-unique B-Tree-backed values and inclusive/exclusive range scans.
+- **Query planner:** explainable index-range selection with table-scan fallback.
 
 ## Quick start
 
@@ -64,5 +69,29 @@ For a B-Tree with minimum degree *t*, search and insertion take O(log n) node vi
 4. Secondary indexes and range scans.
 5. Query planner and execution operators.
 6. Isolation levels and concurrent transaction conflict detection.
+
+## Storage layer quick start
+
+~~~python
+from database_lab.storage import PageFile, BufferPool, WriteAheadLog
+
+with PageFile("data.db", page_size=4096) as pages, WriteAheadLog("data.wal") as wal:
+    pool = BufferPool(pages, capacity=32, wal=wal)
+    page = b"A" * pages.page_size
+    wal.append_page("tx-1", 0, page)
+    wal.commit("tx-1")
+    pool.write_page(0, page)
+    pool.flush_all()
+~~~
+
+Run all database-lab tests from the repository root:
+
+~~~bash
+python -m unittest discover -s database-lab/tests -v
+~~~
+
+**Durability contract:** page images are logged before commit; the commit record is fsynced. Buffer-pool dirty-page writes call WAL.flush() first. Recovery replays only committed page images. Applications must log and commit a page image before asking the buffer pool to flush that page.
+
+**Scope:** this is a teaching implementation, not a production database. It does not yet implement page allocation/free lists, concurrent WAL writers, checkpoints, log truncation, transaction isolation, or torn-page protection. Secondary indexes are in-memory and must be rebuilt after restart. The query planner is deliberately small and does not estimate costs.
 
 The limitations are deliberate: each milestone should add one verifiable storage-engine guarantee at a time.

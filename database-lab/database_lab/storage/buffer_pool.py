@@ -33,11 +33,11 @@ class BufferPool:
         self.wal = wal
         self._frames: OrderedDict[int, _Frame] = OrderedDict()
 
-    def _flush_frame(self, frame: _Frame) -> None:
+    def _flush_frame(self, page_id: int, frame: _Frame) -> None:
         if frame.dirty:
             if self.wal is not None:
                 self.wal.flush()
-            self.page_file.write_page(self._active_page_id, frame.data)
+            self.page_file.write_page(page_id, frame.data)
             self.page_file.flush()
             frame.dirty = False
 
@@ -47,8 +47,7 @@ class BufferPool:
             if victim is None:
                 raise BufferPoolFull("all buffer frames are pinned")
             frame = self._frames[victim]
-            self._active_page_id = victim
-            self._flush_frame(frame)
+            self._flush_frame(victim, frame)
             del self._frames[victim]
 
     def read_page(self, page_id: int) -> bytes:
@@ -88,14 +87,12 @@ class BufferPool:
     def flush_page(self, page_id: int) -> None:
         frame = self._frames.get(page_id)
         if frame is not None and frame.dirty:
-            self._active_page_id = page_id
-            self._flush_frame(frame)
+            self._flush_frame(page_id, frame)
 
     def flush_all(self) -> None:
         for page_id, frame in list(self._frames.items()):
             if frame.dirty:
-                self._active_page_id = page_id
-                self._flush_frame(frame)
+                self._flush_frame(page_id, frame)
 
     def __len__(self) -> int:
         return len(self._frames)

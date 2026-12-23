@@ -14,7 +14,8 @@ class PageFile:
         self.path = Path(path)
         self.page_size = page_size
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        self._file = self.path.open("a+b")
+        self.path.touch(exist_ok=True)
+        self._file = self.path.open("r+b")
 
     def _offset(self, page_id: int) -> int:
         if isinstance(page_id, bool) or not isinstance(page_id, int) or page_id < 0:

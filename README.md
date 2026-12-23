@@ -30,7 +30,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 | Kalite | Modularity, regression safety, documentation |
 | Performans | Complexity analysis, profiling, reproducible benchmarks |
 | Sistem programlama | Bounded concurrency, back-pressure, thread-pool lifecycle, failure-safe capacity |
-| Veritabanı iç yapısı | B-Tree, primary-key index, table schema, transaction staging, commit/rollback |
+| Veritabanı iç yapısı | B-Tree, primary/secondary index, fixed-size pages, LRU buffer pool, WAL, crash recovery, range scans, query planning |
 
 ## Çalıştırma
 Python 3.10+ önerilir. Motor dizinine geçip çalıştırın:

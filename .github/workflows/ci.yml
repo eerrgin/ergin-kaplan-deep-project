@@ -9,13 +9,27 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: engineering-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   python-tests:
-    name: Python unit tests
+    name: "${{ matrix.project.name }} · Python 3.12"
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project:
+          - name: Maze Quest Engine
+            directory: maze-quest-engine
+          - name: Systems Lab
+            directory: systems-lab
+          - name: Database Lab
+            directory: database-lab
     defaults:
       run:
-        working-directory: maze-quest-engine
+        working-directory: ${{ matrix.project.directory }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -23,5 +37,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Compile project sources and tests
+        run: python -m compileall -q .
       - name: Run unit tests
         run: python -m unittest discover -s tests -v

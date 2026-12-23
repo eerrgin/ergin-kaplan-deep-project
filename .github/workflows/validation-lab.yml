@@ -1,0 +1,30 @@
+name: Validation Lab
+on:
+  push:
+    paths:
+      - "validation-lab/**"
+      - ".github/workflows/validation-lab.yml"
+  pull_request:
+    paths:
+      - "validation-lab/**"
+      - ".github/workflows/validation-lab.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run validation unit tests
+        working-directory: validation-lab
+        run: python -m unittest discover -s tests -v
+      - name: Smoke-test all example datasets
+        working-directory: validation-lab
+        run: |
+          python run_validation.py mycel data/mycelforge_example.csv
+          python run_validation.py tigerk data/tigerk_predictions_example.csv
+          python run_validation.py veilcheck data/veilcheck_example.csv

@@ -1,8 +1,11 @@
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 
-from database_lab.storage import BufferPool, BufferPoolFull, PageFile, WriteAheadLog, recover
+from database_lab.storage import (
+    BufferPool, BufferPoolFull, PageFile, PageTransaction, WriteAheadLog, recover,
+)
 
 
 class StorageTests(unittest.TestCase):
@@ -66,6 +69,60 @@ class StorageTests(unittest.TestCase):
         with WriteAheadLog(path) as wal, PageFile(self.root / "data.db", 128) as pages:
             self.assertEqual(recover(wal, pages), 1)
             self.assertEqual(pages.read_page(0), b"c" * 128)
+
+    def test_page_transaction_commits_through_wal(self):
+        with PageFile(self.root / "data.db", 128) as pages, WriteAheadLog(self.root / "data.wal") as wal:
+            pool = BufferPool(pages, capacity=2, wal=wal)
+            with PageTransaction(wal, pool, "atomic-1") as tx:
+                tx.write_page(0, b"z" * 128)
+                tx.write_page(1, b"y" * 128)
+            self.assertEqual(pages.read_page(0), b"z" * 128)
+            self.assertEqual(pages.read_page(1), b"y" * 128)
+            self.assertEqual(recover(wal, pages), 2)
+
+    def test_page_transaction_rollback_writes_nothing(self):
+        with PageFile(self.root / "data.db", 128) as pages, WriteAheadLog(self.root / "data.wal") as wal:
+            pool = BufferPool(pages, capacity=2, wal=wal)
+            tx = PageTransaction(wal, pool, "rollback-1")
+            tx.write_page(0, b"q" * 128)
+            tx.rollback()
+            self.assertEqual(pages.read_page(0), bytes(128))
+            self.assertEqual(list(wal.records()), [])
+
+    def test_wal_serializes_concurrent_appends(self):
+        path = self.root / "concurrent.wal"
+        with WriteAheadLog(path) as wal:
+            threads = [
+                threading.Thread(target=lambda n=n: wal.append_page(f"tx-{n}", n, bytes(128)))
+                for n in range(24)
+            ]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            lsns = [record["lsn"] for record in wal.records()]
+            self.assertEqual(len(lsns), 24)
+            self.assertEqual(lsns, list(range(1, 25)))
+
+    def test_buffer_pool_serializes_concurrent_page_access(self):
+        with PageFile(self.root / "data.db", 128) as pages:
+            pool = BufferPool(pages, capacity=8)
+            failures = []
+            def worker(page_id):
+                try:
+                    pool.write_page(page_id, bytes([page_id]) * 128)
+                    pool.read_page(page_id)
+                except Exception as error:
+                    failures.append(error)
+            threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+            for thread in threads:
+                thread.start()
+            for thread in threads:
+                thread.join()
+            pool.flush_all()
+            self.assertEqual(failures, [])
+            for page_id in range(8):
+                self.assertEqual(pages.read_page(page_id), bytes([page_id]) * 128)
 
 
 if __name__ == "__main__":

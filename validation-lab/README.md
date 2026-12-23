@@ -7,6 +7,14 @@ A reproducible evaluation workspace connecting three independent projects:
 
 The lab separates measured evidence from controlled simulation. Generated scenarios are **synthetic stress tests**, not real laboratory measurements, production observations, or proof of model performance. Every generated row is labelled `synthetic`; do not present it as measured evidence.
 
+## Execution and verification evidence
+
+The detailed Turkish technical paper is available here:
+
+**[Çalıştırma, Test ve Doğrulama Kanıt Raporu](KANIT-VE-DOGRULAMA-RAPORU.md)**
+
+It documents the project's owner-reported manual test, six successful GitHub Actions runs, the tested CI steps, component-level implementation, reproducible commands, and the boundary between software test evidence and real-world empirical validation.
+
 ## Quick start
 Python 3.10+, standard library only:
 
@@ -72,21 +80,20 @@ Regression: MAE, RMSE, mean error (bias), R² and sample count. Classification: 
 - [Tigerk](https://github.com/eerrgin/Tigerk)
 - [VeilCheck](https://github.com/eerrgin/VeilCheck)
 
-
 ## Direct adapters from the source repositories
 
 These adapters run each project's own implementation and emit the CSV contracts consumed by this lab:
 
-- **MycelForge:** in its repository, run \`node --experimental-strip-types scripts/export-validation.mjs measurements.jsonl mycelforge-validation.csv\`. Each JSONL record must contain \`provenance: "measured"\`, specimen/measurement IDs, timestamp, instrument, protocol, a MycelForge brief, supported measured properties and a predeclared train/validation/test split. The prediction is produced before the same measurement is imported; do not score a row after calibrating on its target.
-- **Tigerk:** in its repository, run \`python benchmark_csv.py --tigerk-dir . --csv dataset.csv --target target --provenance measured\`. This runs Tigerk's own \`Ag\` network and writes \`tigerk-validation.csv\` plus a JSON report. Numeric targets may use their original units; target and feature scaling are fitted on training rows only, and predictions/metrics are restored to the original target units.
-- **VeilCheck:** in its repository, run \`python evaluate.py evaluation-corpus evaluation-corpus/manifest.json --csv-output veilcheck-validation.csv\`. The scanner is executed against each labelled case and emits one case/rule pair per CSV row. Real independently reviewed labels use \`provenance: "labelled"\` in the manifest; bundled fixtures remain \`synthetic\`.
+- **MycelForge:** in its repository, run `node --experimental-strip-types scripts/export-validation.mjs measurements.jsonl mycelforge-validation.csv`. Each JSONL record must contain `provenance: "measured"`, specimen/measurement IDs, timestamp, instrument, protocol, a MycelForge brief, supported measured properties and a predeclared train/validation/test split. The prediction is produced before the same measurement is imported; do not score a row after calibrating on its target.
+- **Tigerk:** in its repository, run `python benchmark_csv.py --tigerk-dir . --csv dataset.csv --target target --provenance measured`. This runs Tigerk's own `Ag` network and writes `tigerk-validation.csv` plus a JSON report. Numeric targets may use their original units; target and feature scaling are fitted on training rows only, and predictions/metrics are restored to the original target units.
+- **VeilCheck:** in its repository, run `python evaluate.py evaluation-corpus evaluation-corpus/manifest.json --csv-output veilcheck-validation.csv`. The scanner is executed against each labelled case and emits one case/rule pair per CSV row. Real independently reviewed labels use `provenance: "labelled"` in the manifest; bundled fixtures remain `synthetic`.
 
-Copy each exported CSV into \`validation-lab/data/incoming/\` and run the matching command:
+Copy each exported CSV into `validation-lab/data/incoming/` and run the matching command:
 
-\`\`\`bash
+```bash
 python run_validation.py mycel data/incoming/mycelforge-validation.csv
 python run_validation.py tigerk data/incoming/tigerk-validation.csv
 python run_validation.py veilcheck data/incoming/veilcheck-validation.csv
-\`\`\`
+```
 
 The adapters are source-repository integrations, not a network service: no repository sends data to another automatically. This keeps laboratory records and scanned source trees local. Preserve raw source files, hashes, permissions and protocol metadata alongside each report.

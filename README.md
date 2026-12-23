@@ -8,8 +8,8 @@ Ergin Kaplan tarafından geliştirilen bağımsız, uygulamalı yazılım mühen
 - [Maze Quest Engine](maze-quest-engine/README.md) — grafik algoritmaları, labirent modelleme, oyun durumu ve modüler motor mimarisi.
 - [Systems Lab — Concurrency](systems-lab/README.md) — bounded executor, back-pressure ve eşzamanlılık.
 - [Database Lab — Storage & Transactions](database-lab/README.md) — B-Tree, transaction conflict checks, secondary index, page allocator, LRU buffer pool, WAL, recovery, checkpoint, double-write ve entegre page-store.
-
 - [Empirical Validation & Benchmark Lab](validation-lab/README.md) — MycelForge laboratuvar verisi doğrulaması, Tigerk çoklu seed/veri kümesi deneyleri ve VeilCheck FP/FN ölçümleri.
+- [Çalıştırma ve doğrulama kanıt raporu](validation-lab/KANIT-VE-DOGRULAMA-RAPORU.md) — CI kayıtları, test adımları, proje sahibi manuel test beyanı, teknik kapsam ve bilimsel sınırlar.
 
 ## Merkez çalışma: Maze Quest Engine
 Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, motor tasarımı, doğrulama, test ve performans çalışmaları aynı mühendislik bağlamında birleştirilir.

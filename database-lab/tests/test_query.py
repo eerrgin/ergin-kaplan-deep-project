@@ -11,9 +11,7 @@ class QueryTests(unittest.TestCase):
         with self.table.transaction() as tx:
             for key, age in ((1, 18), (2, 25), (3, 31), (4, 25), (5, 40), (6, 50), (7, 60), (8, 70)):
                 tx.insert({"id": key, "age": age})
-        self.index = SecondaryIndex()
-        for row in self.table.select():
-            self.index.add(row["age"], row["id"])
+        self.index = SecondaryIndex.rebuild(self.table, "age")
         self.planner = QueryPlanner()
 
     def test_secondary_index_supports_non_unique_exact_and_range(self):
@@ -42,6 +40,23 @@ class QueryTests(unittest.TestCase):
     def test_invalid_column_is_rejected(self):
         with self.assertRaises(ValueError):
             self.planner.plan_range(self.table, "missing", self.index, 1, 2)
+
+    def test_secondary_index_snapshot_round_trip(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "age.idx"
+            self.index.save(path)
+            restored = SecondaryIndex.load(path)
+            self.assertEqual(restored.exact(25), {2, 4})
+            self.assertEqual(set(restored.range_scan(60, 60)), {7})
+
+    def test_secondary_index_can_be_rebuilt_from_table(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "age.idx"
+            rebuilt = SecondaryIndex.rebuild(self.table, "age", path)
+            self.assertEqual(SecondaryIndex.load(path).exact(25), {2, 4})
+            self.assertEqual(rebuilt.distinct_count, 7)
 
 
 if __name__ == "__main__":

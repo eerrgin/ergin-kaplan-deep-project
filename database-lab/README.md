@@ -12,11 +12,11 @@ This educational module builds a small relational engine from explicit primitive
 - Fixed-size binary disk pages with sparse zero-page reads and fsync.
 - Persistent page allocator with reserved metadata page, free-list reuse and reopen support.
 - Bounded LRU buffer pool with pin/unpin protection and dirty-page flushing.
-- Checksummed append-only WAL, committed-page redo recovery and safe checkpointing.
-- WAL-backed page transactions with durable commit ordering.
-- Double-write page journal for recovery from interrupted/torn data-page writes.
+- Checksummed append-only WAL and redo recovery of committed page images.
+- WAL-backed page transactions: page images are logged before a durable commit record; buffer writes follow commit.
 - Process-local thread safety for WAL appends and buffer-pool operations.
-- Non-unique B-Tree secondary indexes with range scans, atomic snapshot save/load and table rebuild.
+- Safe WAL checkpoint: committed page images are replayed and fsynced before log truncation.
+- Non-unique B-Tree secondary indexes with inclusive/exclusive range scans.
 - Cost-aware query planning that compares estimated index lookup work with table-scan work.
 
 ## Quick start
@@ -33,47 +33,25 @@ with users.transaction() as tx:
 print(users.get(1))
 ```
 
-## Durable page transaction
+## Durable page transaction and checkpoint
 
 ```python
-from database_lab.storage import (
-    BufferPool, DoubleWritePageFile, PageAllocator, PageFile,
-    PageTransaction, WriteAheadLog,
-)
+from database_lab.storage import BufferPool, PageAllocator, PageFile, PageTransaction, WriteAheadLog
 
-with PageFile("data.db", 4096) as raw_pages:
-    pages = DoubleWritePageFile(raw_pages, "data.doublewrite")
+with PageFile("data.db", 4096) as pages, WriteAheadLog("data.wal") as wal:
     allocator = PageAllocator(pages)
     page_id = allocator.allocate()
-    with WriteAheadLog("data.wal") as wal:
-        pool = BufferPool(pages, capacity=32, wal=wal)
-        with PageTransaction(wal, pool) as tx:
-            tx.write_page(page_id, b"A" * pages.page_size)
-        wal.checkpoint(pages)
+    pool = BufferPool(pages, capacity=32, wal=wal)
+    with PageTransaction(wal, pool) as tx:
+        tx.write_page(page_id, b"A" * pages.page_size)
+    wal.checkpoint(pages)
 ```
 
-Page zero is reserved for allocator metadata. Data page IDs begin at one. The double-write wrapper journals a full page image before changing the data file; a surviving journal is replayed on startup.
-
-## Secondary index snapshots
-
-```python
-from database_lab import Database
-from database_lab.secondary_index import SecondaryIndex
-
-people = Database().create_table("people", ("id", "age"), "id")
-with people.transaction() as tx:
-    tx.insert({"id": 1, "age": 37})
-    tx.insert({"id": 2, "age": 42})
-
-age_index = SecondaryIndex.rebuild(people, "age", "people.age.idx")
-restored_index = SecondaryIndex.load("people.age.idx")
-```
-
-Snapshots are rebuildable accelerators, not transactionally coupled to table storage. Rebuild them after table changes unless the caller coordinates index publication.
+Page zero is reserved for allocator metadata. Data page IDs begin at one. If a process stops after the WAL commit record is durable but before a data-page write completes, call `recover(wal, pages)` on restart to redo committed page images.
 
 ## Query planning
 
-The planner estimates candidate index hits and compares a simple index-lookup cost with a table-scan cost. Its estimates are educational heuristics, not a replacement for histograms or a production optimizer.
+The planner estimates candidate index hits and compares a simple index-lookup cost with a table-scan cost. Its estimates are intentionally educational and do not replace statistics histograms or a production optimizer.
 
 ## Run tests
 
@@ -89,11 +67,10 @@ python -m unittest discover -s database-lab/tests -v
 - This is optimistic conflict detection, not row-level MVCC. Concurrent writes to unrelated rows still conflict.
 - WAL append and buffer-pool cache operations are serialized between threads in one process; multi-process file locks are not implemented.
 - PageTransaction holds the WAL lock across its page records, durable commit record and buffer writes.
-- Checkpoint replays committed WAL images and fsyncs the data file before truncating the log. Callers must not have unlogged dirty frames waiting in a buffer pool.
+- Checkpoint replays committed WAL images and fsyncs the data file before truncating the log. Checkpoint callers must not have unlogged dirty frames waiting in a buffer pool.
 - The page allocator persists its next-page counter and free list in page zero; it is not yet transactionally coordinated with WAL.
-- Double-write protection covers one in-flight page image per journal file and assumes a single writer per data file.
-- Secondary-index snapshots are durable but not atomically coordinated with table commits. Query planner estimates are heuristic.
-- Full multi-process isolation, row-level MVCC, process-kill orchestration, and full ACID remain future work.
+- Secondary indexes remain in-memory and must be rebuilt after restart. Query planner estimates are heuristic.
+- Torn-page protection, persistent secondary indexes, row-level isolation, crash-process injection and full ACID remain future work.
 
 ## Complexity
 

@@ -4,8 +4,7 @@ import unittest
 from pathlib import Path
 
 from database_lab.storage import (
-    BufferPool, BufferPoolFull, DoubleWritePageFile, PageAllocator, PageFile,
-    PageTransaction, WriteAheadLog, recover,
+    BufferPool, BufferPoolFull, PageAllocator, PageFile, PageTransaction, WriteAheadLog, recover,
 )
 
 
@@ -168,26 +167,6 @@ class StorageTests(unittest.TestCase):
                 allocator.free(page_id)
             with self.assertRaises(ValueError):
                 allocator.free(0)
-
-    def test_double_write_replays_durable_journal_after_simulated_crash(self):
-        data_path = self.root / "doublewrite.db"
-        journal_path = self.root / "doublewrite.journal"
-        payload = b"r" * 128
-        with PageFile(data_path, 128) as pages:
-            wrapper = DoubleWritePageFile(pages, journal_path)
-            journal_path.write_bytes(wrapper._encode(4, payload))
-            # Simulate a crash after the journal fsync but before the data write.
-        with PageFile(data_path, 128) as pages:
-            wrapper = DoubleWritePageFile(pages, journal_path)
-            self.assertEqual(wrapper.read_page(4), payload)
-            self.assertFalse(journal_path.exists())
-
-    def test_double_write_rejects_corrupt_journal(self):
-        with PageFile(self.root / "data.db", 128) as pages:
-            journal = self.root / "bad.journal"
-            journal.write_bytes(b"not-json")
-            with self.assertRaises(ValueError):
-                DoubleWritePageFile(pages, journal)
 
 
 if __name__ == "__main__":

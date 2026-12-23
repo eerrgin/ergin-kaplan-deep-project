@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 from database_lab import Database
 from database_lab.query import QueryPlanner
@@ -42,8 +44,6 @@ class QueryTests(unittest.TestCase):
             self.planner.plan_range(self.table, "missing", self.index, 1, 2)
 
     def test_secondary_index_snapshot_round_trip(self):
-        import tempfile
-        from pathlib import Path
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "age.idx"
             self.index.save(path)

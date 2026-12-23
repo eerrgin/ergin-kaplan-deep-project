@@ -9,11 +9,14 @@ Ergin Kaplan tarafından geliştirilen bağımsız, uygulamalı yazılım mühen
 - [Systems Lab — Concurrency](systems-lab/README.md) — bounded executor, back-pressure ve eşzamanlılık.
 - [Database Lab — Storage & Transactions](database-lab/README.md) — B-Tree, transaction conflict checks, secondary index, page allocator, LRU buffer pool, WAL, recovery, checkpoint, double-write ve entegre page-store.
 
+- [Empirical Validation & Benchmark Lab](validation-lab/README.md) — MycelForge laboratuvar verisi doğrulaması, Tigerk çoklu seed/veri kümesi deneyleri ve VeilCheck FP/FN ölçümleri.
+
 ## Merkez çalışma: Maze Quest Engine
 Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, motor tasarımı, doğrulama, test ve performans çalışmaları aynı mühendislik bağlamında birleştirilir.
 
 ## Başlangıç
 - [Mühendislik portalı](index.html)
+- [Validation Lab portalı](validation-lab/index.html)
 - [Maze Quest Engine](maze-quest-engine/README.md)
 - [Systems Lab — Concurrency](systems-lab/README.md)
 - [Database Lab — B-Tree & Transactions](database-lab/README.md)

@@ -8,8 +8,8 @@ class PageTransaction:
     """Stage full-page images and commit them through WAL before buffer writes.
 
     A committed transaction is recoverable even if the process stops before
-    dirty buffer frames reach the data file. This adapter is single-process;
-    it does not provide concurrent write-conflict detection or isolation.
+    data-page writes complete. This adapter is single-process and does not
+    provide write-write conflict detection or transaction isolation.
     """
 
     def __init__(self, wal, buffer_pool, tx_id: str | None = None) -> None:
@@ -36,14 +36,15 @@ class PageTransaction:
 
     def commit(self) -> None:
         self._ensure_open()
-        # All page records precede the durable commit record.
-        for page_id, payload in self._pages.items():
-            self.wal.append_page(self.tx_id, page_id, payload)
-        self.wal.commit(self.tx_id)
-        # WAL commit is durable before the buffer pool can write data pages.
-        for page_id, payload in self._pages.items():
-            self.buffer_pool.write_page(page_id, payload)
-        self.buffer_pool.flush_all()
+        # Keep the page records, commit record and corresponding buffer writes
+        # contiguous with respect to other transactions and WAL checkpoints.
+        with self.wal.exclusive():
+            for page_id, payload in self._pages.items():
+                self.wal.append_page(self.tx_id, page_id, payload)
+            self.wal.commit(self.tx_id)
+            for page_id, payload in self._pages.items():
+                self.buffer_pool.write_page(page_id, payload)
+            self.buffer_pool.flush_all()
         self._closed = True
 
     def rollback(self) -> None:

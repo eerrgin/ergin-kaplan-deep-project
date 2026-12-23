@@ -124,6 +124,25 @@ class StorageTests(unittest.TestCase):
             for page_id in range(8):
                 self.assertEqual(pages.read_page(page_id), bytes([page_id]) * 128)
 
+    def test_checkpoint_persists_committed_pages_then_truncates_log(self):
+        wal_path = self.root / "checkpoint.wal"
+        with PageFile(self.root / "data.db", 128) as pages, WriteAheadLog(wal_path) as wal:
+            wal.append_page("tx-checkpoint", 2, b"k" * 128)
+            wal.commit("tx-checkpoint")
+            self.assertEqual(wal.checkpoint(pages), 1)
+            self.assertEqual(list(wal.records()), [])
+            self.assertEqual(pages.read_page(2), b"k" * 128)
+            wal.append_page("tx-after", 3, b"m" * 128)
+            wal.commit("tx-after")
+            self.assertEqual([r["lsn"] for r in wal.records()], [1, 2])
+
+    def test_checkpoint_keeps_uncommitted_page_out_of_data_file(self):
+        with PageFile(self.root / "data.db", 128) as pages, WriteAheadLog(self.root / "data.wal") as wal:
+            wal.append_page("tx-open", 0, b"u" * 128)
+            self.assertEqual(wal.checkpoint(pages), 0)
+            self.assertEqual(pages.read_page(0), bytes(128))
+            self.assertEqual(list(wal.records()), [])
+
 
 if __name__ == "__main__":
     unittest.main()

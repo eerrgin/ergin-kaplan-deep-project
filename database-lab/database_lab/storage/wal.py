@@ -1,4 +1,4 @@
-"""Append-only JSONL write-ahead log with per-record CRC32 checksums."""
+"""Append-only JSONL write-ahead log with checksums and safe page checkpoints."""
 from __future__ import annotations
 
 import base64
@@ -6,6 +6,7 @@ import json
 import os
 import threading
 import zlib
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
 
@@ -26,6 +27,12 @@ class WriteAheadLog:
         envelope = {"record": record, "crc32": zlib.crc32(body) & 0xFFFFFFFF}
         return json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8") + b"\n"
 
+    @contextmanager
+    def exclusive(self):
+        """Serialize a multi-record transaction or checkpoint against other WAL writers."""
+        with self._lock:
+            yield
+
     def _append(self, record: dict, *, sync: bool) -> int:
         with self._lock:
             self._lsn += 1
@@ -38,8 +45,8 @@ class WriteAheadLog:
             return self._lsn
 
     def append_page(self, tx_id: str, page_id: int, data: bytes) -> int:
-        if not tx_id or page_id < 0:
-            raise ValueError("tx_id and non-negative page_id are required")
+        if not tx_id or isinstance(page_id, bool) or not isinstance(page_id, int) or page_id < 0:
+            raise ValueError("tx_id and non-negative integer page_id are required")
         return self._append({
             "type": "page", "tx_id": tx_id, "page_id": page_id,
             "data": base64.b64encode(data).decode("ascii"),
@@ -54,6 +61,26 @@ class WriteAheadLog:
         with self._lock:
             self._file.flush()
             os.fsync(self._file.fileno())
+
+    def checkpoint(self, page_file) -> int:
+        """Redo committed images, fsync data pages, then safely truncate the WAL.
+
+        The WAL lock excludes concurrent commits throughout the checkpoint.
+        Data is durable before log truncation, so a crash before truncation is
+        harmless (replay is idempotent). Callers must not have unlogged dirty
+        frames waiting in a buffer pool.
+        """
+        with self._lock:
+            from .recovery import recover
+
+            replayed = recover(self, page_file)
+            page_file.flush()
+            self._file.seek(0)
+            self._file.truncate(0)
+            self._file.flush()
+            os.fsync(self._file.fileno())
+            self._lsn = 0
+            return replayed
 
     def records(self) -> Iterator[dict]:
         with self._lock:

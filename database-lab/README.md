@@ -14,6 +14,7 @@ This educational module builds a small relational engine from explicit primitive
 - Checksummed append-only WAL and redo recovery of committed page images.
 - WAL-backed page transactions: page images are logged before a durable commit record; buffer writes follow commit.
 - Process-local thread safety for WAL appends and buffer-pool operations.
+- Safe WAL checkpoint: committed page images are replayed and fsynced before log truncation.
 - Non-unique B-Tree secondary indexes with inclusive/exclusive range scans.
 - Explainable index-range query planning with table-scan fallback.
 
@@ -40,6 +41,8 @@ with PageFile("data.db", 4096) as pages, WriteAheadLog("data.wal") as wal:
     pool = BufferPool(pages, capacity=32, wal=wal)
     with PageTransaction(wal, pool) as tx:
         tx.write_page(0, b"A" * pages.page_size)
+    # Once all page transactions are complete, a checkpoint is safe:
+    wal.checkpoint(pages)
 ```
 
 If a process stops after the WAL commit record is durable but before a data-page write completes, call `recover(wal, pages)` on restart to redo committed page images. Uncommitted page images are ignored.
@@ -57,11 +60,12 @@ python -m unittest discover -s database-lab/tests -v
 - Table rows must contain exactly the declared columns; primary keys cannot be null.
 - The in-memory table engine publishes a candidate state under a table lock.
 - WAL append and buffer-pool cache operations are serialized between threads in one process.
-- PageTransaction orders page-image records before its fsynced commit record, then updates the buffer pool.
+- PageTransaction holds the WAL lock across its page records, durable commit record and buffer writes.
+- Checkpoint replays committed WAL images and fsyncs the data file before truncating the log. A crash before truncation is safe because redo is idempotent.
+- Checkpoint callers must not have unlogged dirty frames waiting in a buffer pool.
 - This does not provide multi-process locking, write-write conflict detection, serializable isolation, or full ACID.
-- WAL checkpointing and truncation are not implemented yet; retaining the full WAL is intentional until a durable checkpoint protocol is added.
 - Secondary indexes remain in-memory and must be rebuilt after restart. Query planning is rule-based, not cost-based.
-- Torn-page protection, page allocation/free lists and automated crash-injection tests remain future work.
+- Torn-page protection, page allocation/free lists and automated process-kill crash injection remain future work.
 
 ## Complexity
 

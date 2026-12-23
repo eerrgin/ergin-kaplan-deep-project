@@ -22,9 +22,16 @@ jobs:
       - name: Run validation unit tests
         working-directory: validation-lab
         run: python -m unittest discover -s tests -v
-      - name: Smoke-test all example datasets
+      - name: Smoke-test example datasets
         working-directory: validation-lab
         run: |
           python run_validation.py mycel data/mycelforge_example.csv
           python run_validation.py tigerk data/tigerk_predictions_example.csv
           python run_validation.py veilcheck data/veilcheck_example.csv
+      - name: Generate and evaluate synthetic stress scenarios
+        working-directory: validation-lab
+        run: |
+          python simulate_scenarios.py --output-dir /tmp/validation-scenarios
+          for file in /tmp/validation-scenarios/mycelforge_*.csv; do python run_validation.py mycel "$file" >/dev/null; done
+          for file in /tmp/validation-scenarios/tigerk_*.csv; do python run_validation.py tigerk "$file" >/dev/null; done
+          for file in /tmp/validation-scenarios/veilcheck_*.csv; do python run_validation.py veilcheck "$file" >/dev/null; done

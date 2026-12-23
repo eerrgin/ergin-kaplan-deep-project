@@ -54,7 +54,7 @@ def classification_metrics(expected: Sequence[bool], detected: Sequence[bool]) -
 
 def provenance_counts(labels: Iterable[str]) -> dict:
     counts = Counter(label.strip().lower() for label in labels)
-    invalid = set(counts) - {"measured", "synthetic"}
+    invalid = set(counts) - {"measured", "synthetic", "labelled"}
     if invalid:
         raise ValueError(f"unsupported provenance label(s): {', '.join(sorted(invalid))}")
     return dict(sorted(counts.items()))

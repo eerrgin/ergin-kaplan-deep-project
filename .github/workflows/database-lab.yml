@@ -1,0 +1,33 @@
+name: Database Lab checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "database-lab/**"
+      - ".github/workflows/database-lab.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "database-lab/**"
+      - ".github/workflows/database-lab.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    name: Database engine unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run database tests
+        run: python -m unittest discover -s database-lab/tests -v

@@ -39,15 +39,26 @@ def require(row: dict, fields: set[str]) -> None:
 def mycel(path: str) -> dict:
     data = rows(path)
     require(data[0], {"sample_id", "predicted", "measured", "unit", "provenance"})
-    units = {r["unit"].strip() for r in data}
-    if len(units) != 1 or not next(iter(units)):
-        raise ValueError("MycelForge file must contain exactly one non-empty unit")
+    groups = defaultdict(list)
+    for row in data:
+        prop = row.get("property", "unspecified").strip() or "unspecified"
+        unit = row["unit"].strip()
+        if not unit:
+            raise ValueError("MycelForge rows require a non-empty unit")
+        groups[(prop, unit)].append(row)
+    metrics_by_property = {}
+    for (prop, unit), group in sorted(groups.items()):
+        metrics_by_property[prop] = {
+            "unit": unit,
+            "metrics": regression_metrics([number(r, "measured") for r in group],
+                                          [number(r, "predicted") for r in group]),
+        }
     labels = [r["provenance"] for r in data]
-    return {"project": "MycelForge", "property_unit": next(iter(units)),
-            "metrics": regression_metrics([number(r, "measured") for r in data],
-                                          [number(r, "predicted") for r in data]),
-            "provenance": provenance_counts(labels),
-            "evidence_status": "measured-data-present" if "measured" in provenance_counts(labels) else "synthetic-only"}
+    provenance = provenance_counts(labels)
+    return {"project": "MycelForge", "metrics_by_property": metrics_by_property,
+            "metrics": next(iter(metrics_by_property.values()))["metrics"] if len(metrics_by_property) == 1 else None,
+            "provenance": provenance,
+            "evidence_status": "measured-data-present" if "measured" in provenance else "synthetic-only"}
 
 
 def tigerk(path: str) -> dict:

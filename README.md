@@ -11,6 +11,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 - [Mühendislik portalı](index.html)
 - [Maze Quest Engine](maze-quest-engine/README.md)
 - [Systems Lab — Concurrency](systems-lab/README.md)
+- [Database Lab — B-Tree & Transactions](database-lab/README.md)
 - [Mimari rehber](docs/ARCHITECTURE.md)
 - [Mühendislik yol haritası](docs/ROADMAP.md)
 - [Test ve kalite](docs/QUALITY-AND-TESTING.md)
@@ -29,6 +30,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 | Kalite | Modularity, regression safety, documentation |
 | Performans | Complexity analysis, profiling, reproducible benchmarks |
 | Sistem programlama | Bounded concurrency, back-pressure, thread-pool lifecycle, failure-safe capacity |
+| Veritabanı iç yapısı | B-Tree, primary-key index, table schema, transaction staging, commit/rollback |
 
 ## Çalıştırma
 Python 3.10+ önerilir. Motor dizinine geçip çalıştırın:

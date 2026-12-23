@@ -10,6 +10,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 ## Başlangıç
 - [Mühendislik portalı](index.html)
 - [Maze Quest Engine](maze-quest-engine/README.md)
+- [Systems Lab — Concurrency](systems-lab/README.md)
 - [Mimari rehber](docs/ARCHITECTURE.md)
 - [Mühendislik yol haritası](docs/ROADMAP.md)
 - [Test ve kalite](docs/QUALITY-AND-TESTING.md)
@@ -27,6 +28,7 @@ Modüler bir ızgara ve labirent simülasyon motoru. Algoritma araştırması, m
 | Doğrulama | Unit tests, invariants, boundary cases, deterministic randomness |
 | Kalite | Modularity, regression safety, documentation |
 | Performans | Complexity analysis, profiling, reproducible benchmarks |
+| Sistem programlama | Bounded concurrency, back-pressure, thread-pool lifecycle, failure-safe capacity |
 
 ## Çalıştırma
 Python 3.10+ önerilir. Motor dizinine geçip çalıştırın:

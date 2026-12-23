@@ -57,10 +57,16 @@ Page zero is reserved for allocator metadata. Data page IDs begin at one. The do
 ## Secondary index snapshots
 
 ```python
+from database_lab import Database
 from database_lab.secondary_index import SecondaryIndex
 
-age_index = SecondaryIndex.rebuild(users, "age", "users.age.idx")
-restored_index = SecondaryIndex.load("users.age.idx")
+people = Database().create_table("people", ("id", "age"), "id")
+with people.transaction() as tx:
+    tx.insert({"id": 1, "age": 37})
+    tx.insert({"id": 2, "age": 42})
+
+age_index = SecondaryIndex.rebuild(people, "age", "people.age.idx")
+restored_index = SecondaryIndex.load("people.age.idx")
 ```
 
 Snapshots are rebuildable accelerators, not transactionally coupled to table storage. Rebuild them after table changes unless the caller coordinates index publication.
@@ -87,7 +93,7 @@ python -m unittest discover -s database-lab/tests -v
 - The page allocator persists its next-page counter and free list in page zero; it is not yet transactionally coordinated with WAL.
 - Double-write protection covers one in-flight page image per journal file and assumes a single writer per data file.
 - Secondary-index snapshots are durable but not atomically coordinated with table commits. Query planner estimates are heuristic.
-- Full multi-process isolation, row-level MVCC, crash-process orchestration, and full ACID remain future work.
+- Full multi-process isolation, row-level MVCC, process-kill orchestration, and full ACID remain future work.
 
 ## Complexity
 

@@ -13,7 +13,7 @@ class FinalStorageEngineTests(unittest.TestCase):
             engine.write_page(page_id, b"a" * 128); self.assertEqual(engine.read_page(page_id), b"a" * 128)
             engine.free_page(page_id); reused = engine.allocate_page(); self.assertEqual(reused, page_id)
             self.assertEqual(engine.read_page(reused), bytes(128))
-            engine.write_page(reused, b"b" * 128); self.assertEqual(engine.checkpoint(), 1)
+            engine.write_page(reused, b"b" * 128); self.assertEqual(engine.checkpoint(), 2)  # both committed page images are replayed
         with StorageEngine(self.root, page_size=128) as reopened:
             self.assertEqual(reopened.read_page(1), b"b" * 128)
             self.assertEqual(reopened.allocator.allocated_count, 1)

@@ -31,7 +31,7 @@ class MetricsTests(unittest.TestCase):
         self.assertIsNone(classification_metrics([False], [False])["precision"])
 
     def test_provenance_is_explicit(self):
-        self.assertEqual(provenance_counts(["synthetic", "measured"]), {"measured": 1, "synthetic": 1})
+        self.assertEqual(provenance_counts(["synthetic", "measured", "labelled"]), {"labelled": 1, "measured": 1, "synthetic": 1})
         with self.assertRaises(ValueError): provenance_counts(["unknown"])
 
     def test_all_example_workflows(self):

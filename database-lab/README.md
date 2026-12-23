@@ -17,7 +17,7 @@ This educational module builds a small in-memory relational engine from explicit
 
 ## Quick start
 
-From the repository root:
+From the database-lab directory:
 
 ~~~python
 from database_lab import Database
@@ -38,7 +38,7 @@ print(users.select(lambda row: row["active"]))
 From the repository root:
 
 ~~~bash
-python -m unittest discover -s database-lab/tests -v
+python -m unittest discover -s tests -v
 ~~~
 
 ## Correctness and concurrency notes

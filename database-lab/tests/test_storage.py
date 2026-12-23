@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from database_lab.storage import (
-    BufferPool, BufferPoolFull, PageFile, PageTransaction, WriteAheadLog, recover,
+    BufferPool, BufferPoolFull, PageAllocator, PageFile, PageTransaction, WriteAheadLog, recover,
 )
 
 
@@ -142,6 +142,31 @@ class StorageTests(unittest.TestCase):
             self.assertEqual(wal.checkpoint(pages), 0)
             self.assertEqual(pages.read_page(0), bytes(128))
             self.assertEqual(list(wal.records()), [])
+
+    def test_page_allocator_reuses_freed_pages_and_survives_reopen(self):
+        path = self.root / "allocator.db"
+        with PageFile(path, 128) as pages:
+            allocator = PageAllocator(pages)
+            first = allocator.allocate()
+            second = allocator.allocate()
+            self.assertEqual((first, second), (1, 2))
+            allocator.free(first)
+            self.assertEqual(allocator.free_count, 1)
+        with PageFile(path, 128) as pages:
+            allocator = PageAllocator(pages)
+            self.assertEqual(allocator.allocated_count, 1)
+            self.assertEqual(allocator.allocate(), 1)
+            self.assertEqual(allocator.free_count, 0)
+
+    def test_allocator_rejects_double_free_and_metadata_page(self):
+        with PageFile(self.root / "allocator.db", 128) as pages:
+            allocator = PageAllocator(pages)
+            page_id = allocator.allocate()
+            allocator.free(page_id)
+            with self.assertRaises(ValueError):
+                allocator.free(page_id)
+            with self.assertRaises(ValueError):
+                allocator.free(0)
 
 
 if __name__ == "__main__":

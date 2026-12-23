@@ -9,7 +9,7 @@ class QueryTests(unittest.TestCase):
     def setUp(self):
         self.table = Database().create_table("people", ("id", "age"), "id")
         with self.table.transaction() as tx:
-            for key, age in ((1, 18), (2, 25), (3, 31), (4, 25)):
+            for key, age in ((1, 18), (2, 25), (3, 31), (4, 25), (5, 40), (6, 50), (7, 60), (8, 70)):
                 tx.insert({"id": key, "age": age})
         self.index = SecondaryIndex()
         for row in self.table.select():
@@ -20,16 +20,23 @@ class QueryTests(unittest.TestCase):
         self.assertEqual(self.index.exact(25), {2, 4})
         self.assertEqual(set(self.index.range_scan(25, 31)), {2, 3, 4})
 
-    def test_index_plan_returns_matching_rows(self):
-        plan = self.planner.plan_range(self.table, "age", self.index, 25, 31)
+    def test_selective_index_plan_returns_matching_rows(self):
+        plan = self.planner.plan_range(self.table, "age", self.index, 60, 60)
+        self.assertEqual(plan.operation, "index_range")
         self.assertIn("IndexRangeScan", plan.explain())
-        self.assertEqual({row["id"] for row in self.planner.execute(self.table, plan, self.index)}, {2, 3, 4})
+        self.assertEqual({row["id"] for row in self.planner.execute(self.table, plan, self.index)}, {7})
+
+    def test_broad_range_uses_table_scan(self):
+        plan = self.planner.plan_range(self.table, "age", self.index, 18, 70)
+        self.assertEqual(plan.operation, "table_scan")
+        self.assertIn("TableScan", plan.explain())
+        self.assertEqual(len(self.planner.execute(self.table, plan, self.index)), 8)
 
     def test_table_scan_fallback_and_exclusive_bounds(self):
         plan = self.planner.plan_range(
             self.table, "age", None, 18, 31, include_lower=False, include_upper=False
         )
-        self.assertEqual(plan.explain(), "TableScan")
+        self.assertEqual(plan.explain().split("(")[0], "TableScan")
         self.assertEqual({row["id"] for row in self.planner.execute(self.table, plan)}, {2, 4})
 
     def test_invalid_column_is_rejected(self):

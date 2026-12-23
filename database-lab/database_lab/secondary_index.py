@@ -1,7 +1,7 @@
-"""In-memory secondary index with inclusive range scans."""
+"""In-memory non-unique secondary index with range scans and statistics."""
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import Any
 
 from .btree import BTree
 
@@ -26,6 +26,10 @@ class SecondaryIndex:
 
     def exact(self, value: Any) -> set[Any]:
         return set(self._tree.get(value, set()))
+
+    @property
+    def distinct_count(self) -> int:
+        return len(self._tree)
 
     def range_scan(
         self, lower: Any | None = None, upper: Any | None = None,

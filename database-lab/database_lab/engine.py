@@ -1,8 +1,8 @@
-"""Small transactional in-memory relational engine.
+"""Small optimistic-serializable in-memory relational engine.
 
-Transactions stage writes privately and publish a validated candidate state
-under a table lock. This gives atomic visibility within one process; it is not
-durable and does not provide multi-process isolation.
+Transactions read from a stable snapshot and validate the table version at
+commit. Concurrent commits against the same table conflict rather than silently
+overwriting one another. This remains process-local and non-durable.
 """
 from __future__ import annotations
 
@@ -12,6 +12,10 @@ from typing import Any, Callable, Iterable
 from .btree import BTree
 
 _DELETE = object()
+
+
+class TransactionConflict(RuntimeError):
+    """Raised when a transaction's snapshot is no longer current."""
 
 
 class Table:
@@ -26,10 +30,16 @@ class Table:
         self.primary_key = primary_key
         self._rows: dict[Any, dict[str, Any]] = {}
         self._index: BTree[Any, dict[str, Any]] = BTree()
+        self._version = 0
         self._lock = RLock()
 
     def transaction(self) -> "Transaction":
         return Transaction(self)
+
+    @property
+    def version(self) -> int:
+        with self._lock:
+            return self._version
 
     def get(self, key: Any) -> dict[str, Any] | None:
         with self._lock:
@@ -55,8 +65,12 @@ class Table:
             raise ValueError("primary key cannot be null")
         return key
 
-    def _publish(self, changes: dict[Any, dict[str, Any] | object]) -> None:
+    def _publish(self, changes: dict[Any, dict[str, Any] | object], expected_version: int) -> None:
         with self._lock:
+            if self._version != expected_version:
+                raise TransactionConflict(
+                    f"table changed during transaction (snapshot={expected_version}, current={self._version})"
+                )
             candidate = dict(self._rows)
             for key, row in changes.items():
                 if row is _DELETE:
@@ -68,13 +82,18 @@ class Table:
                 index.insert(key, row)
             self._rows = candidate
             self._index = index
+            if changes:
+                self._version += 1
 
 
 class Transaction:
-    """A staged table transaction. Call commit or use the context manager."""
+    """Snapshot transaction with optimistic serializable conflict detection."""
 
     def __init__(self, table: Table) -> None:
         self._table = table
+        with table._lock:
+            self._snapshot_version = table._version
+            self._snapshot = {key: dict(row) for key, row in table._rows.items()}
         self._changes: dict[Any, dict[str, Any] | object] = {}
         self._closed = False
 
@@ -87,7 +106,8 @@ class Transaction:
         if key in self._changes:
             row = self._changes[key]
             return None if row is _DELETE else dict(row)  # type: ignore[arg-type]
-        return self._table.get(key)
+        row = self._snapshot.get(key)
+        return None if row is None else dict(row)
 
     def insert(self, row: dict[str, Any]) -> None:
         self._ensure_open()
@@ -110,7 +130,11 @@ class Transaction:
 
     def commit(self) -> None:
         self._ensure_open()
-        self._table._publish(self._changes)
+        try:
+            self._table._publish(self._changes, self._snapshot_version)
+        except TransactionConflict:
+            self._closed = True
+            raise
         self._closed = True
 
     def rollback(self) -> None:
@@ -132,16 +156,19 @@ class Transaction:
 class Database:
     def __init__(self) -> None:
         self._tables: dict[str, Table] = {}
+        self._lock = RLock()
 
     def create_table(self, name: str, columns: Iterable[str], primary_key: str) -> Table:
-        if name in self._tables:
-            raise ValueError(f"table already exists: {name}")
-        table = Table(name, columns, primary_key)
-        self._tables[name] = table
-        return table
+        with self._lock:
+            if name in self._tables:
+                raise ValueError(f"table already exists: {name}")
+            table = Table(name, columns, primary_key)
+            self._tables[name] = table
+            return table
 
     def table(self, name: str) -> Table:
-        try:
-            return self._tables[name]
-        except KeyError as error:
-            raise KeyError(f"unknown table: {name}") from error
+        with self._lock:
+            try:
+                return self._tables[name]
+            except KeyError as error:
+                raise KeyError(f"unknown table: {name}") from error

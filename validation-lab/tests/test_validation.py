@@ -11,7 +11,7 @@ class MetricsTests(unittest.TestCase):
         result = regression_metrics([1, 2, 3], [2, 2, 4])
         self.assertAlmostEqual(result["mae"], 2 / 3)
         self.assertAlmostEqual(result["rmse"], math.sqrt(2 / 3))
-        self.assertAlmostEqual(result["bias"], 1 / 3)
+        self.assertAlmostEqual(result["bias"], 2 / 3)
 
     def test_constant_target_has_undefined_r2(self):
         self.assertIsNone(regression_metrics([2, 2], [2, 3])["r2"])
